@@ -1,0 +1,5 @@
+{
+    "editor.accessibilitySupport": "on",
+    "git.ignoreLimitWarning": true,
+    "files.autoSave": "afterDelay"
+}

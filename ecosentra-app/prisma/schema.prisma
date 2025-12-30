@@ -1,0 +1,602 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+// ============================================
+// EXISTING MODELS
+// ============================================
+
+model Region {
+  id        Int      @id @default(autoincrement())
+  code      String   @unique
+  name      String
+  latitude  Float
+  longitude Float
+  createdAt DateTime @default(now())
+
+  // Existing relations
+  airQuality     AirQuality[]
+  wasteData      WasteData[]
+  citizenReports CitizenReport[]
+  fusedIndex     FusedIndex[]
+  
+  // New relations - Health & Safety
+  healthIndicators    HealthIndicator[]
+  airQualityAlerts    AirQualityAlert[]
+  waterQuality        WaterQuality[]
+  healthyLivingZones  HealthyLivingZone[]
+  hazardousWastes     HazardousWaste[]
+  greenSpaces         GreenSpace[]
+  stressIndices       EnvironmentalStressIndex[]
+  emergencyAlerts     EmergencyAlert[]
+  vulnerableZones     VulnerableZone[]
+  complianceRecords   ComplianceRecord[]
+  
+  // New relations - Tree & Gamification
+  plantedTrees        PlantedTree[]
+  restorationZones    RestorationPriority[]
+  
+  // New relations - Community
+  communityEvents     CommunityEvent[]
+  solutionMappings    SolutionMapping[]
+  roadmaps            SustainabilityRoadmap[]
+}
+
+model AirQuality {
+  id       Int      @id @default(autoincrement())
+  regionId Int
+  date     DateTime
+  pm25     Float
+  pm10     Float
+  aqi      Float
+  source   String   @default("mock")
+
+  region Region @relation(fields: [regionId], references: [id])
+
+  @@unique([regionId, date])
+  @@index([regionId, date])
+}
+
+model WasteData {
+  id             Int      @id @default(autoincrement())
+  regionId       Int
+  month          DateTime
+  wasteVolume    Float
+  recycledVolume Float
+  recycleRate    Float
+  source         String   @default("mock")
+
+  region Region @relation(fields: [regionId], references: [id])
+
+  @@index([regionId, month])
+}
+
+model CitizenReport {
+  id           Int       @id @default(autoincrement())
+  regionId     Int
+  category     String
+  description  String
+  latitude     Float
+  longitude    Float
+  photoUrl     String?
+  status       String    @default("pending")
+  createdAt    DateTime  @default(now())
+  verifiedAt   DateTime?
+  verifiedById Int?
+
+  region     Region @relation(fields: [regionId], references: [id])
+  verifiedBy User?  @relation("VerifiedReports", fields: [verifiedById], references: [id])
+
+  @@index([regionId, status])
+}
+
+model FusedIndex {
+  id           Int      @id @default(autoincrement())
+  regionId     Int
+  date         DateTime
+  airScore     Float
+  wasteScore   Float
+  reportScore  Float
+  overallScore Float
+  riskLevel    String
+
+  region Region @relation(fields: [regionId], references: [id])
+
+  @@unique([regionId, date])
+  @@index([date])
+}
+
+model User {
+  id           Int       @id @default(autoincrement())
+  email        String    @unique
+  name         String
+  role         String    @default("user")
+  passwordHash String
+  createdAt    DateTime  @default(now())
+
+  // Existing relations
+  verifiedReports CitizenReport[] @relation("VerifiedReports")
+  
+  // New relations - Hazardous Waste
+  hazardousWasteReports HazardousWaste[]
+  
+  // New relations - Tree & Gamification
+  plantedTrees     PlantedTree[]
+  adoptedTrees     TreeAdoption[]
+  userPoints       UserPoints?
+  userBadges       UserBadge[]
+  certificates     GreenCertificate[]
+  
+  // New relations - Education
+  moduleProgress   ModuleProgress[]
+  quizResults      QuizResult[]
+}
+
+// ============================================
+// MODULE A: HEALTH & SAFETY (10 Models)
+// ============================================
+
+// 1. Public Health-Environment Linkage
+model HealthIndicator {
+  id              Int      @id @default(autoincrement())
+  regionId        Int
+  month           DateTime
+  respiratoryRate Float    // Tingkat penyakit pernapasan per 1000 penduduk
+  waterborneRate  Float    // Tingkat penyakit bawaan air per 1000 penduduk
+  skinDiseaseRate Float    // Tingkat penyakit kulit per 1000 penduduk
+  hospitalVisits  Int      // Jumlah kunjungan RS terkait lingkungan
+  healthRiskScore Float    // Skor risiko kesehatan (0-100)
+  source          String   @default("mock")
+  
+  region Region @relation(fields: [regionId], references: [id])
+  
+  @@unique([regionId, month])
+  @@index([regionId, month])
+}
+
+// 2. Air Quality Exposure Alert
+model AirQualityAlert {
+  id              Int       @id @default(autoincrement())
+  regionId        Int
+  alertLevel      String    // 'warning' | 'danger' | 'emergency'
+  pm25Value       Float
+  pm10Value       Float
+  aqiValue        Float
+  triggerReason   String    // Alasan alert
+  recommendations String    // JSON array of recommendations
+  isActive        Boolean   @default(true)
+  createdAt       DateTime  @default(now())
+  resolvedAt      DateTime?
+  
+  region Region @relation(fields: [regionId], references: [id])
+  
+  @@index([regionId, isActive])
+}
+
+// 3. Clean Water Safety Monitoring
+model WaterQuality {
+  id                Int      @id @default(autoincrement())
+  regionId          Int
+  date              DateTime
+  phLevel           Float    // pH (6.5-8.5 ideal)
+  turbidity         Float    // Kekeruhan NTU (< 5 ideal)
+  dissolvedOxygen   Float    // DO mg/L (> 6 ideal)
+  conductivity      Float    // Konduktivitas μS/cm
+  coliformCount     Int      // CFU/100ml (0 ideal)
+  metalContaminants Float    // Index kontaminan logam (0-100)
+  safetyStatus      String   // 'safe' | 'caution' | 'unsafe'
+  source            String   @default("mock")
+  
+  region Region @relation(fields: [regionId], references: [id])
+  
+  @@unique([regionId, date])
+  @@index([regionId, date])
+}
+
+// 4. Healthy Living Zone Mapping
+model HealthyLivingZone {
+  id                Int      @id @default(autoincrement())
+  regionId          Int
+  date              DateTime
+  airQualityScore   Float    // Skor kualitas udara (0-100)
+  waterQualityScore Float    // Skor kualitas air (0-100)
+  wasteManageScore  Float    // Skor pengelolaan sampah (0-100)
+  greenSpaceScore   Float    // Skor ruang hijau (0-100)
+  overallScore      Float    // Skor keseluruhan (0-100)
+  zoneClass         String   // 'sehat' | 'rawan' | 'kritis'
+  
+  region Region @relation(fields: [regionId], references: [id])
+  
+  @@unique([regionId, date])
+  @@index([regionId, date])
+}
+
+// 5. Hazardous Waste Reporting & Tracking
+model HazardousWaste {
+  id              Int       @id @default(autoincrement())
+  regionId        Int
+  category        String    // 'kimia' | 'medis' | 'elektronik' | 'industri' | 'lainnya'
+  description     String
+  latitude        Float
+  longitude       Float
+  photoUrl        String?
+  estimatedVolume Float?    // Volume dalam liter/kg
+  urgencyLevel    String    // 'low' | 'medium' | 'high' | 'critical'
+  status          String    @default("reported") // 'reported' | 'verified' | 'in_progress' | 'resolved'
+  handlerNotes    String?
+  reportedAt      DateTime  @default(now())
+  verifiedAt      DateTime?
+  resolvedAt      DateTime?
+  reportedById    Int?
+  
+  region     Region @relation(fields: [regionId], references: [id])
+  reportedBy User?  @relation(fields: [reportedById], references: [id])
+  
+  @@index([regionId, status])
+}
+
+// 6. Urban Green Space Optimizer
+model GreenSpace {
+  id                  Int      @id @default(autoincrement())
+  regionId            Int
+  date                DateTime
+  totalAreaHa         Float    // Total area wilayah (hektar)
+  greenAreaHa         Float    // Area RTH saat ini (hektar)
+  greenPercentage     Float    // Persentase RTH
+  targetPercentage    Float    @default(30) // Target RTH (30% UU)
+  parkCount           Int      // Jumlah taman
+  treeCount           Int      // Perkiraan jumlah pohon
+  canopyCoverage      Float    // Tutupan kanopi (%)
+  recommendedAreaHa   Float    // Area RTH yang direkomendasikan
+  priorityScore       Float    // Skor prioritas penambahan RTH (0-100)
+  source              String   @default("mock")
+  
+  region Region @relation(fields: [regionId], references: [id])
+  
+  @@unique([regionId, date])
+  @@index([regionId])
+}
+
+// 7. Environmental Stress Index
+model EnvironmentalStressIndex {
+  id              Int      @id @default(autoincrement())
+  regionId        Int
+  date            DateTime
+  pollutionStress Float    // Tekanan polusi (0-100)
+  densityStress   Float    // Tekanan kepadatan (0-100)
+  wasteStress     Float    // Tekanan sampah (0-100)
+  noiseStress     Float    // Tekanan kebisingan (0-100)
+  heatStress      Float    // Tekanan panas urban (0-100)
+  overallStress   Float    // Indeks stress gabungan (0-100)
+  stressLevel     String   // 'rendah' | 'sedang' | 'tinggi' | 'ekstrem'
+  
+  region Region @relation(fields: [regionId], references: [id])
+  
+  @@unique([regionId, date])
+  @@index([regionId, date])
+}
+
+// 8. Environmental Emergency Response
+model EmergencyAlert {
+  id               Int       @id @default(autoincrement())
+  regionId         Int
+  alertType        String    // 'polusi_ekstrem' | 'banjir' | 'limbah_tumpah' | 'kebakaran_hutan'
+  severity         String    // 'warning' | 'critical' | 'emergency'
+  title            String
+  description      String
+  latitude         Float?
+  longitude        Float?
+  affectedRadius   Float?    // Radius dampak (km)
+  emergencyActions String    // JSON array of actions
+  contactInfo      String?   // Kontak darurat
+  isActive         Boolean   @default(true)
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+  resolvedAt       DateTime?
+  
+  region Region @relation(fields: [regionId], references: [id])
+  
+  @@index([regionId, isActive])
+}
+
+// 9. Vulnerable Group Protection
+model VulnerableZone {
+  id                  Int      @id @default(autoincrement())
+  regionId            Int
+  date                DateTime
+  childPopulation     Int      // Populasi anak (0-12 tahun)
+  elderlyPopulation   Int      // Populasi lansia (60+ tahun)
+  schoolCount         Int      // Jumlah sekolah
+  healthFacilityCount Int      // Jumlah fasilitas kesehatan
+  riskExposureScore   Float    // Skor paparan risiko (0-100)
+  protectionLevel     String   // 'adequate' | 'needs_improvement' | 'critical'
+  recommendations     String   // JSON array of recommendations
+  
+  region Region @relation(fields: [regionId], references: [id])
+  
+  @@unique([regionId, date])
+  @@index([regionId])
+}
+
+// 10. Environmental Safety Compliance
+model ComplianceRecord {
+  id                     Int       @id @default(autoincrement())
+  regionId               Int
+  facilityName           String
+  facilityType           String    // 'industri' | 'komersial' | 'pemukiman' | 'publik'
+  assessmentDate         DateTime
+  airEmissionCompliant   Boolean
+  wasteDisposalCompliant Boolean
+  waterDischargeCompliant Boolean
+  noiseCompliant         Boolean
+  overallCompliant       Boolean
+  complianceScore        Float     // Skor kepatuhan (0-100)
+  violations             String?   // JSON array of violations
+  lastInspection         DateTime?
+  nextInspection         DateTime?
+  
+  region Region @relation(fields: [regionId], references: [id])
+  
+  @@index([regionId, facilityType])
+}
+
+// ============================================
+// MODULE B: TREE PLANTING & GAMIFICATION (8 Models)
+// ============================================
+
+// 1. EcoTree - Digital Tree Planting
+model PlantedTree {
+  id              Int       @id @default(autoincrement())
+  regionId        Int
+  userId          Int
+  treeSpecies     String    // Jenis pohon
+  nickname        String?   // Nama pohon (opsional)
+  latitude        Float
+  longitude       Float
+  photoUrl        String?
+  plantedAt       DateTime  @default(now())
+  height          Float?    // Tinggi pohon (cm)
+  status          String    @default("planted") // 'planted' | 'growing' | 'mature' | 'dead'
+  
+  // Tree Impact Tracking
+  estimatedCO2    Float     @default(0) // kg CO2 diserap
+  estimatedO2     Float     @default(0) // kg O2 diproduksi
+  tempReduction   Float     @default(0) // °C pengurangan suhu mikro
+  
+  region    Region        @relation(fields: [regionId], references: [id])
+  user      User          @relation(fields: [userId], references: [id])
+  adoptions TreeAdoption[]
+  
+  @@index([regionId])
+  @@index([userId])
+}
+
+// 2. Adopt-a-Tree Program
+model TreeAdoption {
+  id            Int       @id @default(autoincrement())
+  treeId        Int
+  userId        Int
+  adoptedAt     DateTime  @default(now())
+  lastCareDate  DateTime?
+  careReminder  Boolean   @default(true)
+  notes         String?
+  
+  tree PlantedTree @relation(fields: [treeId], references: [id])
+  user User        @relation(fields: [userId], references: [id])
+  
+  @@unique([treeId, userId])
+  @@index([userId])
+}
+
+// 3. EcoPoints System
+model UserPoints {
+  id          Int      @id @default(autoincrement())
+  userId      Int      @unique
+  totalPoints Int      @default(0)
+  level       Int      @default(1)
+  streak      Int      @default(0) // Daily streak
+  lastActive  DateTime @default(now())
+  
+  user User @relation(fields: [userId], references: [id])
+}
+
+// 4. Badge Definitions
+model Badge {
+  id           Int     @id @default(autoincrement())
+  code         String  @unique
+  name         String
+  description  String
+  iconUrl      String?
+  requirement  String  // JSON criteria
+  pointsReward Int     @default(0)
+  category     String  // 'tree' | 'report' | 'education' | 'community'
+  tier         String  @default("bronze") // 'bronze' | 'silver' | 'gold' | 'platinum'
+  
+  userBadges UserBadge[]
+}
+
+// 5. User Badge Awards
+model UserBadge {
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  badgeId   Int
+  earnedAt  DateTime @default(now())
+  
+  user  User  @relation(fields: [userId], references: [id])
+  badge Badge @relation(fields: [badgeId], references: [id])
+  
+  @@unique([userId, badgeId])
+  @@index([userId])
+}
+
+// 6. Green Zone Restoration Planner
+model RestorationPriority {
+  id                   Int      @id @default(autoincrement())
+  regionId             Int
+  date                 DateTime
+  pollutionLevel       Float    // Tingkat polusi area
+  greenSpaceDeficit    Float    // Defisit ruang hijau (%)
+  restorationScore     Float    // Skor prioritas restorasi (0-100)
+  recommendedTrees     Int      // Jumlah pohon yang direkomendasikan
+  priorityLevel        String   // 'low' | 'medium' | 'high' | 'critical'
+  targetSpecies        String   // JSON array of recommended species
+  
+  region Region @relation(fields: [regionId], references: [id])
+  
+  @@unique([regionId, date])
+  @@index([regionId])
+}
+
+// 7. Green Certificate & Digital Recognition
+model GreenCertificate {
+  id              Int      @id @default(autoincrement())
+  userId          Int
+  certificateType String   // 'warga_hijau' | 'eco_champion' | 'tree_guardian'
+  issueDate       DateTime @default(now())
+  validUntil      DateTime?
+  certificateUrl  String?  // Generated PDF URL
+  metadata        String?  // JSON with achievements
+  
+  user User @relation(fields: [userId], references: [id])
+  
+  @@index([userId])
+}
+
+// 8. Tree Partnership Module (tracked via PlantedTree userId = null + orgName)
+// Using extended PlantedTree is simpler, but we can add a Partnership tracking model:
+model TreePartnership {
+  id              Int      @id @default(autoincrement())
+  partnerName     String   // Nama organisasi/sekolah/perusahaan
+  partnerType     String   // 'pemerintah' | 'sekolah' | 'umkm' | 'komunitas' | 'csr'
+  contactEmail    String?
+  totalTrees      Int      @default(0)
+  totalCO2Offset  Float    @default(0)
+  joinedAt        DateTime @default(now())
+  isActive        Boolean  @default(true)
+}
+
+// ============================================
+// MODULE C: EDUCATION (3 Models)
+// ============================================
+
+// 1. EcoLearn - Learning Modules
+model EcoModule {
+  id           Int      @id @default(autoincrement())
+  slug         String   @unique
+  title        String
+  description  String
+  content      String   // HTML/Markdown content
+  category     String   // 'udara' | 'air' | 'sampah' | 'iklim' | 'perilaku'
+  difficulty   String   @default("beginner") // 'beginner' | 'intermediate' | 'advanced'
+  duration     Int      // Estimated minutes
+  pointsReward Int      @default(10)
+  order        Int      @default(0)
+  isPublished  Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  
+  progress ModuleProgress[]
+  quizzes  QuizResult[]
+}
+
+// 2. Module Progress Tracking
+model ModuleProgress {
+  id           Int       @id @default(autoincrement())
+  userId       Int
+  moduleId     Int
+  progress     Int       @default(0) // 0-100 percentage
+  startedAt    DateTime  @default(now())
+  completedAt  DateTime?
+  
+  user   User      @relation(fields: [userId], references: [id])
+  module EcoModule @relation(fields: [moduleId], references: [id])
+  
+  @@unique([userId, moduleId])
+  @@index([userId])
+}
+
+// 3. EcoQuiz Results
+model QuizResult {
+  id           Int      @id @default(autoincrement())
+  userId       Int
+  moduleId     Int
+  score        Int      // 0-100
+  totalQuestions Int
+  correctAnswers Int
+  timeTaken    Int      // seconds
+  attemptNumber Int     @default(1)
+  createdAt    DateTime @default(now())
+  
+  user   User      @relation(fields: [userId], references: [id])
+  module EcoModule @relation(fields: [moduleId], references: [id])
+  
+  @@index([userId])
+  @@index([moduleId])
+}
+
+// ============================================
+// MODULE D: PROBLEM-SOLVING (3 Models)
+// ============================================
+
+// 1. Community Action Hub
+model CommunityEvent {
+  id            Int       @id @default(autoincrement())
+  regionId      Int
+  title         String
+  description   String
+  eventType     String    // 'cleanup' | 'planting' | 'education' | 'monitoring'
+  location      String
+  latitude      Float?
+  longitude     Float?
+  startDate     DateTime
+  endDate       DateTime?
+  maxParticipants Int?
+  currentParticipants Int @default(0)
+  status        String    @default("upcoming") // 'upcoming' | 'ongoing' | 'completed' | 'cancelled'
+  organizerName String?
+  contactInfo   String?
+  photoUrl      String?
+  createdAt     DateTime  @default(now())
+  
+  region Region @relation(fields: [regionId], references: [id])
+  
+  @@index([regionId, status])
+}
+
+// 2. Problem-to-Solution Mapping
+model SolutionMapping {
+  id           Int      @id @default(autoincrement())
+  regionId     Int
+  problemType  String   // 'sampah' | 'polusi' | 'air' | 'kehijauan'
+  problemDesc  String
+  solutions    String   // JSON array of solutions
+  resources    String?  // JSON array of nearby resources (bank sampah, etc.)
+  isVerified   Boolean  @default(false)
+  createdAt    DateTime @default(now())
+  
+  region Region @relation(fields: [regionId], references: [id])
+  
+  @@index([regionId, problemType])
+}
+
+// 3. Sustainability Roadmap Generator
+model SustainabilityRoadmap {
+  id                 Int      @id @default(autoincrement())
+  regionId           Int
+  title              String
+  shortTermGoals     String   // JSON: 0-6 months
+  mediumTermGoals    String   // JSON: 6-18 months
+  longTermGoals      String   // JSON: 18-36 months
+  indicators         String   // JSON: success indicators
+  currentProgress    Float    @default(0) // 0-100
+  lastUpdated        DateTime @updatedAt
+  createdAt          DateTime @default(now())
+  
+  region Region @relation(fields: [regionId], references: [id])
+  
+  @@index([regionId])
+}
