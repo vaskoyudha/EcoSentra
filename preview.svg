@@ -1,0 +1,13 @@
+<svg width="1440" height="960" viewBox="0 0 1440 960" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <rect width="1440" height="960" fill="#08140D"/>
+    <rect x="48" y="48" width="1344" height="864" rx="28" fill="#0F1D14" stroke="#8ED8A8" stroke-opacity="0.18"/>
+    <text x="96" y="150" fill="#8AC79D" font-family="Arial, sans-serif" font-size="28" letter-spacing="6">ENVIRONMENTAL INTELLIGENCE PLATFORM</text>
+    <text x="96" y="290" fill="#F1FFF4" font-family="Georgia, serif" font-size="86" font-weight="700">EcoSentra</text>
+    <text x="96" y="390" fill="#D2E8D7" font-family="Arial, sans-serif" font-size="34">Project root for a community-driven environmental data platform with reporting, mapping, and insights.</text>
+    <rect x="96" y="470" width="600" height="250" rx="18" fill="#143222" stroke="#8ED8A8" stroke-opacity="0.16"/>
+    <path d="M180 650C244 592 324 580 390 612C450 642 524 648 590 606" stroke="#8ED8A8" stroke-width="18" stroke-linecap="round"/>
+    <circle cx="250" cy="565" r="38" fill="#58A76E"/>
+    <circle cx="428" cy="560" r="48" fill="#79C18D"/>
+    <circle cx="576" cy="540" r="30" fill="#9ED7AE"/>
+    <text x="96" y="820" fill="#9CC9A7" font-family="Arial, sans-serif" font-size="24">Live preview available • eco-sentra.vercel.app</text>
+</svg>
